@@ -1,0 +1,141 @@
+project:
+  name: "nyiso-renewable-congestion"
+  timezone: "UTC"              # normalize everything to UTC; document if using America/New_York
+  overwrite: false
+  random_seed: 42
+
+paths:
+  outputs_dir: "outputs"
+  raw_dir: "outputs/raw"
+  clean_dir: "outputs/clean"
+  features_dir: "outputs/features"
+  models_dir: "outputs/models"
+  analysis_dir: "outputs/analysis"
+  figures_dir: "outputs/figures"
+  metrics_dir: "outputs/metrics"
+
+date_range:
+  start: "2021-01-01"
+  end: "2025-12-20"            # can be "today" if your runner supports it
+
+nyiso:
+  market: "DA"
+  location_granularity: "zone" # fixed per your choice
+  zones: ["A","B","C","D","E","F","G","H","I","J","K"]
+
+  lbmp_zonal:
+    enabled: true
+    # Put the specific NYISO MIS endpoint/template you choose here.
+    # Many NYISO datasets are offered as daily CSV/zip by date; implement a date-loop downloader.
+    source: "NYISO_MIS"
+    endpoint_template: null     # e.g. "https://.../{YYYYMMDD}damlbmp_zone.csv"
+    file_format: "csv"          # csv|zip_csv|xml|pdf
+    expected_columns:
+      timestamp: ["Time Stamp", "Datetime", "timestamp"]
+      zone: ["Name", "Zone", "PTID"]
+      lbmp: ["LBMP", "Price"]
+      energy: ["Energy Component"]
+      congestion: ["Congestion Component"]
+      loss: ["Loss Component"]
+
+  constraints:
+    enabled: true
+    mode: "binding"             # "binding" | "limiting" | "none"
+    source: "NYISO_TCC_OR_MIS"
+    endpoint_template: null     # fill with chosen report endpoint(s)
+    file_format: "csv"          # csv|zip_csv|pdf
+    # If parsing PDFs is painful, set enabled:false and rely on prices only for MVP.
+
+renewables_proxy:
+  # Choose ONE primary strategy
+  strategy: "weather"           # "weather" | "nyiso_published" | "none"
+  type: "solar"                 # "solar" | "wind" | "both"
+  mw_increment_default: 100
+
+  # If strategy == weather:
+  weather:
+    provider: "open_meteo"       # or "noaa", "meteostat" (depending on your implementation)
+    zone_centroids:
+      # Approximate centroids; replace with your own (or compute from polygons)
+      A: {lat: 44.7, lon: -73.5}
+      B: {lat: 43.2, lon: -75.4}
+      C: {lat: 42.7, lon: -76.0}
+      D: {lat: 43.0, lon: -78.5}
+      E: {lat: 43.0, lon: -77.6}
+      F: {lat: 42.9, lon: -74.2}
+      G: {lat: 41.0, lon: -73.8}
+      H: {lat: 41.4, lon: -74.4}
+      I: {lat: 40.8, lon: -73.0}
+      J: {lat: 40.7, lon: -74.0}
+      K: {lat: 40.8, lon: -73.8}
+    variables:
+      solar: ["shortwave_radiation"]  # example
+      wind: ["wind_speed_10m"]        # example
+      temp: ["temperature_2m"]
+      humidity: ["relative_humidity_2m"]
+    aggregation: "hourly"
+    # Scaling assumption: how proxy units map to MW is imperfect; choose a convention and be explicit.
+    proxy_to_mw:
+      method: "percentile_scaling"    # "linear" | "percentile_scaling"
+      reference_percentile: 0.90
+      # Interpretation: +100 MW corresponds to moving proxy upward by X fraction of historical range.
+
+targets:
+  y: "congestion"                # "congestion" (primary)
+  basis:
+    enabled: true
+    reference_zone: "J"          # pick one and justify; common “downstate-ish” reference
+    name: "congestion_basis"
+
+features:
+  calendar:
+    enabled: true
+  peak_definition:
+    enabled: true
+    # Example: NYISO peak is often weekday daytime; choose and document.
+    peak_hours_local:
+      start_hour: 7
+      end_hour: 22
+    peak_weekdays_only: true
+    local_timezone_for_peak: "America/New_York"
+
+modeling:
+  validation:
+    method: "walk_forward"
+    initial_train_months: 24
+    step_months: 3
+    horizon_days: 30
+
+  baselines:
+    hour_of_week_mean: true
+
+  models:
+    ridge:
+      enabled: true
+      alpha_grid: [0.1, 1.0, 10.0, 100.0]
+    gbdt:
+      enabled: true
+      library: "xgboost"         # "xgboost" | "lightgbm"
+      params:
+        max_depth: 6
+        n_estimators: 500
+        learning_rate: 0.05
+        subsample: 0.8
+        colsample_bytree: 0.8
+
+  uncertainty:
+    enabled: true
+    method: "quantiles"          # "quantiles" | "bootstrap" | "none"
+    quantiles: [0.1, 0.5, 0.9]
+
+impact_analysis:
+  mw_increments: [50, 100, 200]
+  slices:
+    by_season: true
+    by_hour: true
+    by_peak: true
+
+app:
+  enabled: true
+  default_zone: "J"
+  default_mw_increment: 100

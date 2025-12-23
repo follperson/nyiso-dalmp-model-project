@@ -1,0 +1,16 @@
+pandas
+requests
+pyarrow
+pyyaml
+tqdm
+xgboost
+shap
+streamlit
+plotly
+pydeck
+openmeteo-requests
+requests-cache
+retry-requests
+joblib
+scikit-learn
+matplotlib

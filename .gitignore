@@ -1,0 +1,11 @@
+.cache.sqlite
+.venv/**
+*.csv
+*.zip
+*.log
+.venv
+*.parquet/*
+*.parquet
+debug*
+
+__pycache__/**

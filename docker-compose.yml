@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  nyiso-dashboard:
+    build: .
+    ports:
+      - "8501:8501"
+    environment:
+      - START_DATE=2023-01-01
+      - END_DATE=2025-12-22
+      - AUTO_PIPELINE=true
+      - FORCE_PIPELINE=true
+    volumes:
+      - ./outputs:/app/outputs
+    restart: unless-stopped
