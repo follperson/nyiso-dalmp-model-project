@@ -139,3 +139,10 @@ app:
   enabled: true
   default_zone: "J"
   default_mw_increment: 100
+
+aws:
+  s3:
+    enabled: true # Set to true in cloud environment
+    bucket: "nyiso-renewable-impact-outputs"
+    region: "us-east-1"
+    sync_on_complete: true

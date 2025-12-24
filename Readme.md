@@ -46,7 +46,7 @@ Explore the results interactively:
     ```bash
     python -m venv .venv
     source .venv/bin/activate
-    pip install pandas numpy scikit-learn xgboost plotly streamlit shap openmeteo-requests pyyaml
+    pip install -r requirements.txt
     ```
 2.  **Run the Pipeline** (Optional - pre-computed data is in `outputs/`):
     ```bash
@@ -89,6 +89,18 @@ Docker Compose handles port mapping, environment variables, and data persistence
     ```
 3.  **Update Parameters**:
     Edit the `environment` section in `docker-compose.yml` to change `START_DATE`, `END_DATE`, or force a rerun with `FORCE_PIPELINE=true`.
+
+### Deployment (AWS App Runner)
+For a managed, cloud-hosted version, use the provided deployment script:
+
+1.  **Push to Amazon ECR**:
+    ```bash
+    ./deploy_aws.sh
+    ```
+2.  **Create App Runner Service**:
+    *   Point to the ECR image tagged `latest`.
+    *   Set **Environment Variables** (e.g., `START_DATE`, `END_DATE`, `AWS_S3_ENABLED=true`).
+    *   Add **IAM Permissions** (ensure the task role can access your S3 bucket).
 
 ## License
 MIT

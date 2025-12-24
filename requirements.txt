@@ -14,3 +14,5 @@ retry-requests
 joblib
 scikit-learn
 matplotlib
+boto3
+s3fs

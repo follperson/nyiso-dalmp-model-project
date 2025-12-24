@@ -43,4 +43,7 @@ python analysis/analyze_impact.py
 echo "10. Calculating SHAP values..."
 python analysis/calculate_shap.py
 
+echo "11. Syncing results to S3 (if enabled)..."
+python utils/s3_utils.py upload --local outputs --prefix outputs
+
 echo "--- Pipeline Complete ---"

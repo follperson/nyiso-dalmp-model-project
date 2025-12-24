@@ -27,15 +27,17 @@ COPY features ./features
 COPY models ./models
 COPY evaluation ./evaluation
 COPY analysis ./analysis
+COPY utils ./utils
 COPY entrypoint.sh ./entrypoint.sh
 COPY run_pipeline.sh ./run_pipeline.sh
 COPY config.yaml ./config.yaml
 
-# Ensure scripts are executable
-RUN chmod +x run_pipeline.sh entrypoint.sh
+# Ensure scripts have Unix line endings and are executable
+RUN sed -i 's/\r$//' entrypoint.sh run_pipeline.sh \
+    && chmod +x /app/run_pipeline.sh /app/entrypoint.sh
 
 # Expose Streamlit port
-EXPOSE 8501
+EXPOSE 8080
 
-# Start the application via entrypoint
-ENTRYPOINT ["./entrypoint.sh"]
+# Start the application via entrypoint (use absolute path for clarity)
+ENTRYPOINT ["/app/entrypoint.sh"]
